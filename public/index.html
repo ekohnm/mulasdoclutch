@@ -35,7 +35,7 @@ section{padding:22px 26px}section h2{font-size:18px;margin:26px 0 12px}
 .live{background:var(--red);border-radius:4px;padding:1px 6px;font-weight:700;font-size:10px;letter-spacing:.04em}
 .bar{position:absolute;left:0;right:0;bottom:0;padding:9px 12px;background:linear-gradient(transparent,#000d);display:flex;gap:8px;align-items:center;font-size:12px}
 .bar span{flex:1;color:#d4d4d8}.bar input{width:90px;padding:0}.bar button{background:#fff2;color:#fff;border:0;border-radius:5px;padding:5px 10px;cursor:pointer}
-.empty{background:var(--card);border-radius:10px;padding:64px 20px;text-align:center;color:var(--mute)}
+.msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#d4d4d8;pointer-events:none}.empty{background:var(--card);border-radius:10px;padding:64px 20px;text-align:center;color:var(--mute)}
 .side{background:var(--bar);border-left:1px solid var(--line);padding:18px 12px}
 .side h3{margin:0 8px 10px;font-size:11px;letter-spacing:.08em;color:var(--mute)}
 .mem{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px}.mem:hover{background:var(--card)}
@@ -67,7 +67,7 @@ dialog::backdrop{background:#000a}dialog label{display:block;font-size:13px;colo
 <label>Resolução</label><select id="res"><option value="3840x2160">4K (3840×2160)</option><option value="2560x1440">1440p</option><option value="1920x1080">1080p</option></select>
 <label>FPS</label><select id="fps"><option>60</option><option>30</option></select>
 <label>Bitrate de vídeo por amigo (Mbps)</label><select id="mbps"><option>15</option><option>25</option><option>40</option><option>60</option><option>80</option></select>
-<label>Codec</label><select id="codec"><option value="H264">H.264 (usa a placa de vídeo)</option><option value="VP9">VP9</option><option value="AV1">AV1</option><option value="VP8">VP8</option></select>
+<label>Codec</label><select id="codec"><option value="VP8">VP8 (mais compatível)</option><option value="VP9">VP9</option><option value="H264">H.264 (usa a placa de vídeo)</option><option value="AV1">AV1</option></select>
 <label>Prioridade</label><select id="prio"><option value="fps">Fluidez (jogos)</option><option value="res">Nitidez (texto, slides)</option></select>
 <label>Qualidade do áudio (kbps)</label><select id="aud"><option>510</option><option>320</option><option>192</option><option>128</option></select>
 <label>Buffer de quem assiste (ms)</label><select id="buf"><option value="0">0 (menor atraso)</option><option value="50">50</option><option value="150">150 (mais estável)</option></select>
@@ -75,13 +75,13 @@ dialog::backdrop{background:#000a}dialog label{display:block;font-size:13px;colo
 <button class="btn" id="ok" style="width:100%">Salvar</button></dialog><div id="toast"></div>
 
 <script>
-const $=s=>document.querySelector(s),D={res:'3840x2160',fps:'60',mbps:'40',codec:'H264',prio:'fps',aud:'510',buf:'0'};
-let cfg={...D};try{Object.assign(cfg,JSON.parse(localStorage.cfg||'{}'))}catch{}
+const $=s=>document.querySelector(s),D={res:'3840x2160',fps:'60',mbps:'25',codec:'VP8',prio:'fps',aud:'510',buf:'0'};
+let cfg={...D};try{Object.assign(cfg,JSON.parse(localStorage.cfg2||'{}'))}catch{}
 let ws,me,ice=[],peers=new Map(),stream=null,out=new Map(),inn=new Map(),tiles=new Map();
 const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',5000)};
 const KEYS=Object.keys(D);KEYS.forEach(k=>$('#'+k).value=cfg[k]);
 $('#cfgb').onclick=()=>$('#dlg').showModal();
-$('#ok').onclick=()=>{KEYS.forEach(k=>cfg[k]=$('#'+k).value);try{localStorage.cfg=JSON.stringify(cfg)}catch{}
+$('#ok').onclick=()=>{KEYS.forEach(k=>cfg[k]=$('#'+k).value);try{localStorage.cfg2=JSON.stringify(cfg)}catch{}
  inn.forEach(e=>e.pc.getReceivers().forEach(buf));$('#dlg').close()};
 $('#cp').onclick=()=>navigator.clipboard.writeText(location.href).then(()=>toast('Link copiado'));
 const buf=r=>{const v=+cfg.buf;try{r.jitterBufferTarget=v}catch{}try{r.playoutDelayHint=v/1000}catch{}};
@@ -112,7 +112,7 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&qu
 function tune(sdp){return sdp.split(/(?=^m=)/m).map(s=>{
  if(s.startsWith('m=audio')){const pt=(s.match(/a=rtpmap:(\d+) opus\/48000/)||[])[1];if(!pt)return s;
   const add=`stereo=1;sprop-stereo=1;maxaveragebitrate=${cfg.aud*1000};maxplaybackrate=48000;useinbandfec=1;usedtx=0;minptime=10`;return fmtp(s,pt,add)}
- if(s.startsWith('m=video')){const mx=cfg.mbps*1000,add=`x-google-min-bitrate=${Math.round(mx*.15)};x-google-start-bitrate=${Math.round(mx*.6)};x-google-max-bitrate=${mx}`;
+ if(s.startsWith('m=video')){const mx=cfg.mbps*1000,add=`x-google-min-bitrate=${1000};x-google-start-bitrate=${Math.min(Math.round(mx*.3),8000)};x-google-max-bitrate=${mx}`;
   for(const m of s.matchAll(/a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\/90000/g))s=fmtp(s,m[1],add);return s}
  return s}).join('')}
 function fmtp(s,pt,add){const re=new RegExp(`a=fmtp:${pt} ([^\\r\\n]*)`);const m=s.match(re);
@@ -139,7 +139,7 @@ $('#stop').onclick=stopLive;
 function stopLive(){if(!stream)return;stream.getTracks().forEach(t=>t.stop());stream=null;out.forEach(p=>p.close());out.clear();untile('me');
  $('#go').hidden=false;$('#stop').hidden=true;$('#info').hidden=true;ws.send(JSON.stringify({type:'live',live:false}))}
 async function serve(vid){
- out.get(vid)?.close();const pc=new RTCPeerConnection({iceServers:ice});out.set(vid,pc);
+ out.get(vid)?.close();const pc=new RTCPeerConnection({iceServers:ice});out.set(vid,pc);pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')toast('Falha ao conectar com um amigo (a rede de algum dos dois bloqueia a conexão direta).')};
  pc.onicecandidate=e=>e.candidate&&sig(vid,{k:'ice',c:e.candidate});
  stream.getTracks().forEach(t=>pc.addTrack(t,stream));
  pc.getTransceivers().forEach(t=>{if(t.sender.track?.kind!=='video')return;try{
@@ -161,7 +161,7 @@ async function onSig(from,d){
  if(d.k==='offer'){closeIn(from);const pc=new RTCPeerConnection({iceServers:ice}),e={pc,pend:[],last:0,t:0};inn.set(from,e);
   pc.onicecandidate=x=>x.candidate&&sig(from,{k:'ice',c:x.candidate});
   pc.ontrack=x=>{buf(x.receiver);const st=x.streams[0];if(!tiles.has(from))tile(from,peers.get(from)?.name||'?',st,false)};
-  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'){closeIn(from);setTimeout(()=>peers.get(from)?.live&&watch(from),1500)}};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'){toast('Falha na conexão direta com o transmissor (a rede de algum dos dois bloqueia).');closeIn(from);setTimeout(()=>peers.get(from)?.live&&watch(from),1500)}};
   await pc.setRemoteDescription({type:'offer',sdp:d.sdp});for(const c of e.pend)await pc.addIceCandidate(c);e.pend=null;
   const a=await pc.createAnswer();a.sdp=tune(a.sdp);await pc.setLocalDescription(a);sig(from,{k:'answer',sdp:pc.localDescription.sdp});return}
  const pc=d.k==='answer'?out.get(from):inn.get(from)?.pc;if(!pc)return;
@@ -171,9 +171,9 @@ async function onSig(from,d){
 
 // ---------- telas ----------
 function tile(id,name,st,mine){untile(id);const t=document.createElement('div');t.className='tile';
- t.innerHTML=`<video autoplay playsinline ${mine?'muted':''}></video><div class="tag"><span class="live">AO VIVO</span>${esc(name)}</div>
+ t.innerHTML=`<video autoplay playsinline ${mine?'muted':''}></video><div class="msg">Conectando…</div><div class="tag"><span class="live">AO VIVO</span>${esc(name)}</div>
  <div class="bar"><span></span>${mine?'':'<input type="range" min="0" max="1" step=".05" value="1" title="Volume">'}<button>Tela cheia</button></div>`;
- const v=t.querySelector('video');v.srcObject=st;v.play().catch(()=>{v.muted=true;v.play();toast('Clique no vídeo para ativar o som')});
+ const v=t.querySelector('video'),m=t.querySelector('.msg');if(mine)m.remove();else{v.onresize=()=>m.hidden=true;setTimeout(()=>{if(!m.hidden)m.textContent='Ainda sem imagem. Se continuar, o transmissor pode trocar o codec em Qualidade.'},8000)}v.srcObject=st;v.play().catch(()=>{v.muted=true;v.play();toast('Clique no vídeo para ativar o som')});
  v.onclick=()=>{v.muted=false};const r=t.querySelector('input');if(r)r.oninput=()=>{v.muted=false;v.volume=r.value};
  t.querySelector('button').onclick=()=>t.requestFullscreen?.();
  $('#grid').appendChild(t);tiles.set(id,t);draw()}
