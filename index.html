@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090b">
+<title>Mulas do Clutch — Transmissão de tela em grupo</title>
+<style>
+:root{--bg:#121214;--bar:#0b0b0d;--card:#1c1c20;--card2:#26262b;--line:#2c2c32;--txt:#f5f5f7;--mute:#9b9ba5;--blue:#0078f2;--red:#e5484d;--ok:#3ccf7a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 Inter,"Noto Sans",system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.top{display:flex;align-items:center;gap:22px;padding:0 18px;height:54px;background:var(--bar);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.logo{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#2a8cff,#0059c2);display:grid;place-items:center;font-weight:800;font-size:14px}
+.logo.big{width:56px;height:56px;border-radius:14px;font-size:26px;margin:0 auto 14px}
+nav a{color:var(--mute);font-weight:600;padding:17px 2px;border-bottom:3px solid transparent;display:inline-block}
+nav a.on{color:var(--txt);border-color:var(--blue)}
+.sp{flex:1}.mute{color:var(--mute)}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:9px 16px;font:600 14px inherit;font-family:inherit;cursor:pointer;transition:.12s}
+.btn:hover{filter:brightness(1.15)}.btn.g{background:var(--card2)}.btn.r{background:var(--red)}
+.btn.big{padding:13px 24px;font-size:15px}
+input,select{background:var(--bar);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:11px 13px;font:inherit;width:100%}
+input:focus,select:focus{outline:2px solid var(--blue);border-color:transparent}
+#join{display:grid;place-items:center;min-height:calc(100vh - 54px);padding:20px;background:radial-gradient(ellipse at 50% 0,#0b2a52 0,transparent 60%)}
+#join .card{width:min(400px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:32px 28px;text-align:center}
+#join h1{margin:0 0 6px;font-size:26px}#join form{display:grid;gap:10px;margin-top:22px}
+.err{color:var(--red);font-size:13px;min-height:18px}
+.chip{font-size:12px;padding:4px 11px;background:var(--card2);border-radius:99px;color:var(--mute)}
+.layout{display:grid;grid-template-columns:1fr 290px;min-height:calc(100vh - 54px)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+section{padding:22px 26px}section h2{font-size:18px;margin:26px 0 12px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px}
+.tile{position:relative;background:#000;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:16/9;transition:.15s}
+.tile:hover{border-color:#3a3a42;transform:translateY(-2px)}
+.tile video{width:100%;height:100%;object-fit:contain;background:#000}
+.tag{position:absolute;top:10px;left:10px;display:flex;gap:6px;align-items:center;background:#000b;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600}
+.live{background:var(--red);border-radius:4px;padding:1px 6px;font-weight:700;font-size:10px;letter-spacing:.04em}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:9px 12px;background:linear-gradient(transparent,#000d);display:flex;gap:8px;align-items:center;font-size:12px}
+.bar span{flex:1;color:#d4d4d8}.bar input{width:90px;padding:0}.bar button{background:#fff2;color:#fff;border:0;border-radius:5px;padding:5px 10px;cursor:pointer}
+.empty{background:var(--card);border-radius:10px;padding:64px 20px;text-align:center;color:var(--mute)}
+.side{background:var(--bar);border-left:1px solid var(--line);padding:18px 12px}
+.side h3{margin:0 8px 10px;font-size:11px;letter-spacing:.08em;color:var(--mute)}
+.mem{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px}.mem:hover{background:var(--card)}
+.mem div:nth-child(2){flex:1;min-width:0}.mem small{color:var(--mute);display:block;font-size:12px}
+.av{position:relative;width:36px;height:36px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-weight:700}
+.av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--ok);border:2px solid var(--bar)}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;width:min(420px,92vw);padding:22px}
+dialog::backdrop{background:#000a}dialog label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card2);padding:11px 18px;border-radius:8px;max-width:90vw;display:none;z-index:9}
+</style></head><body>
+<header class="top"><div class="brand"><div class="logo">M</div><span id="rn">Mulas do Clutch</span></div>
+<nav><a class="on">Biblioteca</a></nav><div class="sp"></div>
+<span class="chip" id="cnt" hidden></span><button class="btn g" id="cp" hidden>Copiar link</button></header>
+
+<main id="join"><div class="card"><div class="logo big">M</div><h1>Mulas do Clutch</h1>
+<p class="mute">Entre na sala para transmitir sua tela ou assistir a galera.</p>
+<form id="jf"><input id="nm" placeholder="Seu nome" maxlength="24" required>
+<input id="pw" type="password" placeholder="Senha da sala" hidden><div class="err" id="er"></div>
+<button class="btn big">Entrar</button></form></div></main>
+
+<main id="room" hidden><div class="layout"><section>
+<div class="ctl"><button class="btn big" id="go">▶ Transmitir tela</button><button class="btn r big" id="stop" hidden>■ Parar transmissão</button>
+<button class="btn g big" id="cfgb">⚙ Qualidade</button><span class="chip" id="info" hidden></span></div>
+<h2>Ao vivo agora</h2><div id="grid"></div>
+<div class="empty" id="emp">Ninguém transmitindo agora. Clique em <b>Transmitir tela</b> para começar.</div></section>
+<aside class="side"><h3>AMIGOS</h3><div id="mem"></div></aside></div></main>
+
+<dialog id="dlg"><b>Qualidade da transmissão</b>
+<label>Resolução</label><select id="res"><option value="3840x2160">4K (3840×2160)</option><option value="2560x1440">1440p</option><option value="1920x1080">1080p</option></select>
+<label>FPS</label><select id="fps"><option>60</option><option>30</option></select>
+<label>Bitrate de vídeo por amigo (Mbps)</label><select id="mbps"><option>15</option><option>25</option><option>40</option><option>60</option><option>80</option></select>
+<label>Codec</label><select id="codec"><option value="H264">H.264 (usa a placa de vídeo)</option><option value="VP9">VP9</option><option value="AV1">AV1</option><option value="VP8">VP8</option></select>
+<label>Prioridade</label><select id="prio"><option value="fps">Fluidez (jogos)</option><option value="res">Nitidez (texto, slides)</option></select>
+<label>Qualidade do áudio (kbps)</label><select id="aud"><option>510</option><option>320</option><option>192</option><option>128</option></select>
+<label>Buffer de quem assiste (ms)</label><select id="buf"><option value="0">0 (menor atraso)</option><option value="50">50</option><option value="150">150 (mais estável)</option></select>
+<p class="mute" style="font-size:12px">Mudanças de vídeo/áudio valem na próxima transmissão.</p>
+<button class="btn" id="ok" style="width:100%">Salvar</button></dialog><div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),D={res:'3840x2160',fps:'60',mbps:'40',codec:'H264',prio:'fps',aud:'510',buf:'0'};
+let cfg={...D};try{Object.assign(cfg,JSON.parse(localStorage.cfg||'{}'))}catch{}
+let ws,me,ice=[],peers=new Map(),stream=null,out=new Map(),inn=new Map(),tiles=new Map();
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',5000)};
+const KEYS=Object.keys(D);KEYS.forEach(k=>$('#'+k).value=cfg[k]);
+$('#cfgb').onclick=()=>$('#dlg').showModal();
+$('#ok').onclick=()=>{KEYS.forEach(k=>cfg[k]=$('#'+k).value);try{localStorage.cfg=JSON.stringify(cfg)}catch{}
+ inn.forEach(e=>e.pc.getReceivers().forEach(buf));$('#dlg').close()};
+$('#cp').onclick=()=>navigator.clipboard.writeText(location.href).then(()=>toast('Link copiado'));
+const buf=r=>{const v=+cfg.buf;try{r.jitterBufferTarget=v}catch{}try{r.playoutDelayHint=v/1000}catch{}};
+
+// ---------- entrada ----------
+fetch('/api/info').then(r=>r.json()).then(i=>{ice=i.iceServers;$('#rn').textContent=i.room;$('#pw').hidden=!i.needsPassword;$('#pw').required=i.needsPassword}).catch(()=>$('#er').textContent='Servidor indisponível');
+try{$('#nm').value=localStorage.nm||''}catch{}
+$('#jf').onsubmit=e=>{e.preventDefault();const name=$('#nm').value.trim();try{localStorage.nm=name}catch{}
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+ ws.onopen=()=>{ws.send(JSON.stringify({type:'join',name,password:$('#pw').value}));setInterval(()=>ws.readyState===1&&ws.send('{"type":"ping"}'),20000)};
+ ws.onmessage=ev=>onMsg(JSON.parse(ev.data));
+ ws.onclose=()=>{if(me){toast('Conexão perdida. Recarregando...');setTimeout(()=>location.reload(),2000)}}};
+const sig=(to,data)=>ws.send(JSON.stringify({type:'signal',to,data}));
+function onMsg(m){
+ if(m.type==='error')$('#er').textContent=m.message;
+ else if(m.type==='joined'){me=m.id;$('#join').hidden=true;$('#room').hidden=false;$('#cp').hidden=$('#cnt').hidden=false;
+  m.peers.forEach(p=>peers.set(p.id,p));draw();m.peers.filter(p=>p.live).forEach(p=>watch(p.id))}
+ else if(m.type==='peer-joined'){peers.set(m.peer.id,m.peer);draw()}
+ else if(m.type==='peer-left'){closeIn(m.id);out.get(m.id)?.close();out.delete(m.id);peers.delete(m.id);draw()}
+ else if(m.type==='live'){const p=peers.get(m.id);if(p)p.live=m.live;m.live?watch(m.id):closeIn(m.id);draw()}
+ else if(m.type==='signal')onSig(m.from,m.data)}
+function draw(){$('#cnt').textContent=(peers.size+1)+' na sala';
+ $('#mem').innerHTML=[...peers.values(),{name:$('#nm').value.trim()+' (você)',live:!!stream}].map(p=>`<div class="mem"><div class="av">${esc((p.name[0]||'?').toUpperCase())}<i></i></div><div><div>${esc(p.name)}</div><small>${p.live?'Transmitindo agora':'Online'}</small></div>${p.live?'<span class="live">AO VIVO</span>':''}</div>`).join('');
+ $('#emp').hidden=tiles.size>0}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- SDP: áudio estéreo de alto bitrate + bitrate de vídeo alto ----------
+function tune(sdp){return sdp.split(/(?=^m=)/m).map(s=>{
+ if(s.startsWith('m=audio')){const pt=(s.match(/a=rtpmap:(\d+) opus\/48000/)||[])[1];if(!pt)return s;
+  const add=`stereo=1;sprop-stereo=1;maxaveragebitrate=${cfg.aud*1000};maxplaybackrate=48000;useinbandfec=1;usedtx=0;minptime=10`;return fmtp(s,pt,add)}
+ if(s.startsWith('m=video')){const mx=cfg.mbps*1000,add=`x-google-min-bitrate=${Math.round(mx*.15)};x-google-start-bitrate=${Math.round(mx*.6)};x-google-max-bitrate=${mx}`;
+  for(const m of s.matchAll(/a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\/90000/g))s=fmtp(s,m[1],add);return s}
+ return s}).join('')}
+function fmtp(s,pt,add){const re=new RegExp(`a=fmtp:${pt} ([^\\r\\n]*)`);const m=s.match(re);
+ if(m){const keys=add.split(';').map(x=>x.split('=')[0]);const kept=m[1].split(';').filter(x=>!keys.includes(x.split('=')[0]));
+  return s.replace(re,`a=fmtp:${pt} ${[...kept,add].join(';')}`)}
+ return s.replace(new RegExp(`(a=rtpmap:${pt} [^\\r\\n]*\\r\\n)`),`$1a=fmtp:${pt} ${add}\r\n`)}
+
+// ---------- quem transmite ----------
+$('#go').onclick=async()=>{
+ const [w,h]=cfg.res.split('x').map(Number);
+ try{stream=await navigator.mediaDevices.getDisplayMedia({
+  video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:+cfg.fps}},
+  audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:2,sampleRate:48000},
+  systemAudio:'include',selfBrowserSurface:'exclude'})}catch{return}
+ const v=stream.getVideoTracks()[0],a=stream.getAudioTracks()[0];
+ v.contentHint=cfg.prio==='fps'?'motion':'detail';if(a)a.contentHint='music';
+ v.onended=stopLive;const s=v.getSettings();
+ $('#info').hidden=false;$('#info').textContent=`Capturando ${s.width}×${s.height} @ ${Math.round(s.frameRate)}fps${a?' + áudio':' (sem áudio)'}`;
+ if(s.width<w)toast(`O navegador só captura na resolução real da tela (${s.width}×${s.height}). Para 4K de verdade a tela precisa estar em 4K.`);
+ else if(!a)toast('Sem áudio: marque "Compartilhar áudio" ao escolher a tela (ou aba).');
+ tile('me','Você',stream,true);$('#go').hidden=true;$('#stop').hidden=false;
+ ws.send(JSON.stringify({type:'live',live:true}))};
+$('#stop').onclick=stopLive;
+function stopLive(){if(!stream)return;stream.getTracks().forEach(t=>t.stop());stream=null;out.forEach(p=>p.close());out.clear();untile('me');
+ $('#go').hidden=false;$('#stop').hidden=true;$('#info').hidden=true;ws.send(JSON.stringify({type:'live',live:false}))}
+async function serve(vid){
+ out.get(vid)?.close();const pc=new RTCPeerConnection({iceServers:ice});out.set(vid,pc);
+ pc.onicecandidate=e=>e.candidate&&sig(vid,{k:'ice',c:e.candidate});
+ stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+ pc.getTransceivers().forEach(t=>{if(t.sender.track?.kind!=='video')return;try{
+  const c=RTCRtpSender.getCapabilities('video').codecs,f=c.filter(x=>x.mimeType.toLowerCase()==='video/'+cfg.codec.toLowerCase());
+  f.sort((a,b)=>(/profile-level-id=64/.test(b.sdpFmtpLine||'')?1:0)-(/profile-level-id=64/.test(a.sdpFmtpLine||'')?1:0));
+  if(f.length)t.setCodecPreferences([...f,...c.filter(x=>!f.includes(x))])}catch{}});
+ const o=await pc.createOffer();o.sdp=tune(o.sdp);await pc.setLocalDescription(o);await senders(pc);
+ sig(vid,{k:'offer',sdp:pc.localDescription.sdp});pc.pend=[]}
+async function senders(pc){for(const s of pc.getSenders()){if(!s.track)continue;try{const p=s.getParameters();if(!p.encodings?.length)p.encodings=[{}];const e=p.encodings[0];
+ e.priority=e.networkPriority='high';
+ if(s.track.kind==='video'){e.maxBitrate=cfg.mbps*1e6;e.maxFramerate=+cfg.fps;e.scaleResolutionDownBy=1;p.degradationPreference=cfg.prio==='fps'?'maintain-framerate':'maintain-resolution'}
+ else e.maxBitrate=cfg.aud*1000;await s.setParameters(p)}catch{}}}
+
+// ---------- quem assiste ----------
+function watch(id){if(!inn.has(id))sig(id,{k:'watch'})}
+function closeIn(id){const e=inn.get(id);if(e){e.pc.close();inn.delete(id)}untile(id)}
+async function onSig(from,d){
+ if(d.k==='watch'){if(stream)serve(from);return}
+ if(d.k==='offer'){closeIn(from);const pc=new RTCPeerConnection({iceServers:ice}),e={pc,pend:[],last:0,t:0};inn.set(from,e);
+  pc.onicecandidate=x=>x.candidate&&sig(from,{k:'ice',c:x.candidate});
+  pc.ontrack=x=>{buf(x.receiver);const st=x.streams[0];if(!tiles.has(from))tile(from,peers.get(from)?.name||'?',st,false)};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'){closeIn(from);setTimeout(()=>peers.get(from)?.live&&watch(from),1500)}};
+  await pc.setRemoteDescription({type:'offer',sdp:d.sdp});for(const c of e.pend)await pc.addIceCandidate(c);e.pend=null;
+  const a=await pc.createAnswer();a.sdp=tune(a.sdp);await pc.setLocalDescription(a);sig(from,{k:'answer',sdp:pc.localDescription.sdp});return}
+ const pc=d.k==='answer'?out.get(from):inn.get(from)?.pc;if(!pc)return;
+ if(d.k==='answer'){await pc.setRemoteDescription({type:'answer',sdp:d.sdp});await senders(pc);for(const c of pc.pend||[])await pc.addIceCandidate(c);pc.pend=null}
+ else if(d.k==='ice'){const q=d.k==='ice'&&(out.get(from)===pc?pc:inn.get(from));
+  if(pc.remoteDescription)pc.addIceCandidate(d.c).catch(()=>{});else(out.get(from)===pc?pc:inn.get(from)).pend.push(d.c)}}
+
+// ---------- telas ----------
+function tile(id,name,st,mine){untile(id);const t=document.createElement('div');t.className='tile';
+ t.innerHTML=`<video autoplay playsinline ${mine?'muted':''}></video><div class="tag"><span class="live">AO VIVO</span>${esc(name)}</div>
+ <div class="bar"><span></span>${mine?'':'<input type="range" min="0" max="1" step=".05" value="1" title="Volume">'}<button>Tela cheia</button></div>`;
+ const v=t.querySelector('video');v.srcObject=st;v.play().catch(()=>{v.muted=true;v.play();toast('Clique no vídeo para ativar o som')});
+ v.onclick=()=>{v.muted=false};const r=t.querySelector('input');if(r)r.oninput=()=>{v.muted=false;v.volume=r.value};
+ t.querySelector('button').onclick=()=>t.requestFullscreen?.();
+ $('#grid').appendChild(t);tiles.set(id,t);draw()}
+function untile(id){tiles.get(id)?.remove();tiles.delete(id);draw()}
+// estatísticas ao vivo (resolução, fps, bitrate, codec, atraso)
+setInterval(async()=>{for(const [id,e] of inn){try{const rs=await e.pc.getStats();let v,cd={},rtt=0;
+ rs.forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='video')v=r;if(r.type==='codec')cd[r.id]=r;if(r.type==='candidate-pair'&&r.nominated&&r.currentRoundTripTime)rtt=r.currentRoundTripTime*1000});
+ if(!v)continue;const now=performance.now(),mb=e.last?(v.bytesReceived-e.last)*8/((now-e.t)/1000)/1e6:0;e.last=v.bytesReceived;e.t=now;
+ const jb=v.jitterBufferEmittedCount?Math.round(v.jitterBufferDelay/v.jitterBufferEmittedCount*1000):0;
+ const s=tiles.get(id)?.querySelector('.bar span');if(s)s.textContent=`${v.frameWidth}×${v.frameHeight} · ${Math.round(v.framesPerSecond||0)}fps · ${mb.toFixed(1)} Mbps · ${(cd[v.codecId]?.mimeType||'').replace('video/','')} · ping ${Math.round(rtt)}ms · buffer ${jb}ms`}catch{}}
+ if(stream&&out.size){let o,b=0;for(const p of out.values()){try{(await p.getStats()).forEach(r=>{if(r.type==='outbound-rtp'&&r.kind==='video'){o=o||r;b+=r.bytesSent}})}catch{}}
+  const now=performance.now(),mb=stream.lb?(b-stream.lb)*8/((now-stream.lt)/1000)/1e6:0;stream.lb=b;stream.lt=now;
+  const s=tiles.get('me')?.querySelector('.bar span');if(s&&o)s.textContent=`Enviando ${o.frameWidth}×${o.frameHeight} · ${Math.round(o.framesPerSecond||0)}fps · ${mb.toFixed(1)} Mbps total · limite: ${o.qualityLimitationReason||'nenhum'}`}},1000);
+</script></body></html>
